@@ -1,0 +1,25 @@
+{
+  "name": "translator-lens",
+  "version": "1.0.0",
+  "description": "A frosted-glass overlay window that translates on-screen text in place. Drag the lens over any app and the text underneath is replaced with a live translation.",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev"
+  },
+  "keywords": [
+    "translator",
+    "overlay",
+    "ocr",
+    "electron",
+    "screen-translation"
+  ],
+  "author": "niel san siburian",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0"
+  },
+  "dependencies": {
+    "tesseract.js": "^5.1.1"
+  }
+}

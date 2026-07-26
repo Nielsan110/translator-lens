@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+*.log
+*.traineddata
+smoke-*.js
+.DS_Store
+
+__pycache__/
+*.pyc
