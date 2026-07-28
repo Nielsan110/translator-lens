@@ -1,0 +1,287 @@
+:root {
+  --accent: oklch(0.55 0.12 235);
+  --ink: #232019;
+  --header-h: 44px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;   /* the window is transparent; content shows through */
+  overflow: hidden;
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+  user-select: none;
+  cursor: default;
+}
+
+/* ---- The lens ---- */
+#lens {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.05);
+  /* Crystal: deep drop shadow + faint chromatic (prism) fringe on the edges. */
+  box-shadow:
+    0 20px 50px rgba(20, 18, 12, 0.32),
+    -3px -2px 14px rgba(255, 70, 90, 0.10),
+    3px 3px 16px rgba(70, 150, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+/* ---- Header (draggable, frosted) ---- */
+#header {
+  position: relative;
+  -webkit-app-region: drag;
+  flex-shrink: 0;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.16));
+  backdrop-filter: blur(10px) saturate(170%);
+  -webkit-backdrop-filter: blur(10px) saturate(170%);
+  /* Bright top/left edge + chromatic prism fringe. */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 1px 0 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.18),
+    -2px 0 7px rgba(255, 70, 90, 0.12),
+    2px 2px 8px rgba(70, 150, 255, 0.14);
+}
+/* Iridescent hairline along the top edge (prism dispersion). */
+#header::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg,
+    rgba(255, 120, 120, 0), rgba(255, 120, 120, 0.7),
+    rgba(120, 255, 170, 0.7), rgba(120, 180, 255, 0.7), rgba(120, 180, 255, 0));
+  pointer-events: none;
+}
+/* Diagonal specular streak sweeping across the glass. */
+#header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg,
+    rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0.4) 45%, rgba(255, 255, 255, 0) 51%);
+  pointer-events: none;
+}
+/* Keep controls above the streak/edge layers. */
+#header > * { position: relative; z-index: 1; }
+
+.no-drag { -webkit-app-region: no-drag; }
+
+.grip {
+  display: grid;
+  grid-template-columns: repeat(2, 3px);
+  gap: 3px;
+  cursor: grab;
+}
+.grip span {
+  width: 3px; height: 3px; border-radius: 50%;
+  background: rgba(35, 32, 25, 0.4);
+}
+
+.brand {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+  color: rgba(35, 32, 25, 0.72);
+  /* Give up space first when the header is narrow. */
+  flex-shrink: 3; min-width: 0; overflow: hidden; white-space: nowrap;
+}
+
+.lang-group {
+  display: flex; align-items: center; gap: 5px;
+  margin-left: 2px;
+  min-width: 0; flex-shrink: 1;
+}
+.lang-group .arrow { color: rgba(35,32,25,0.5); font-size: 12px; }
+
+select {
+  font-size: 12px; font-weight: 600; color: var(--ink);
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 7px; padding: 4px 6px; cursor: pointer;
+  max-width: 96px; min-width: 0; flex-shrink: 1;
+  backdrop-filter: blur(4px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 3px rgba(40, 30, 80, 0.12);
+}
+select:focus { outline: 2px solid oklch(0.55 0.12 235 / 0.5); }
+
+.btn {
+  font-size: 12px; font-weight: 600;
+  border-radius: 8px; padding: 5px 11px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.42); color: var(--ink);
+  flex-shrink: 0; white-space: nowrap;
+  backdrop-filter: blur(4px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 1px 4px rgba(40, 30, 80, 0.12);
+}
+.btn.primary {
+  color: #fff; border-color: transparent;
+  background: var(--accent);
+  text-shadow: 0 1px 2px rgba(20, 16, 60, 0.35);
+  /* Specular top edge + chromatic fringe = liquid-glass button. */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    -1px -1px 5px rgba(255, 80, 100, 0.35),
+    2px 1px 5px rgba(90, 160, 255, 0.4),
+    0 3px 10px rgba(30, 20, 90, 0.3);
+}
+.btn.primary:hover { filter: brightness(1.06); }
+.btn:active { transform: translateY(1px); }
+
+.auto {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600; color: rgba(35,32,25,0.7);
+  cursor: pointer;
+  flex-shrink: 0; white-space: nowrap;
+}
+.auto input { cursor: pointer; }
+
+.spacer { flex: 1; }
+
+.icon-btn {
+  -webkit-app-region: no-drag;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 7px;
+  border: none; background: transparent; cursor: pointer;
+  color: rgba(35, 32, 25, 0.66);
+}
+.icon-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  color: var(--ink);
+}
+#closeBtn:hover { background: rgba(255, 95, 87, 0.85); color: #fff; }
+
+/* ---- Body (transparent, holds translation patches) ---- */
+#body {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+#patches { position: absolute; inset: 0; }
+
+.patch {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 0 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  /* Solid fill (set from JS) stays for legibility; add crystal rim + prism edge. */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    -1px -1px 4px rgba(255, 80, 100, 0.28),
+    2px 1px 4px rgba(90, 160, 255, 0.3),
+    0 2px 6px rgba(20, 16, 40, 0.28);
+  animation: patchIn 0.12s ease-out;
+}
+/* Diagonal glare so patches read as the same glass as the chrome. */
+.patch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg,
+    rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.32) 47%, rgba(255, 255, 255, 0) 52%);
+  pointer-events: none;
+}
+@keyframes patchIn { from { opacity: 0; } to { opacity: 1; } }
+
+#hint {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: 13px; line-height: 1.6;
+  color: rgba(35, 32, 25, 0.62);
+  background: rgba(250, 248, 244, 0.55);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  padding: 12px 18px; border-radius: 12px;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 22px rgba(20, 16, 40, 0.2);
+}
+#hint b { color: var(--accent); }
+
+/* ---- Status pill ---- */
+#status {
+  position: absolute;
+  left: 50%; bottom: 8px; transform: translateX(-50%);
+  font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+  padding: 4px 12px; border-radius: 999px;
+  pointer-events: none; white-space: nowrap;
+  transition: opacity 0.2s;
+  backdrop-filter: blur(6px) saturate(140%);
+  -webkit-backdrop-filter: blur(6px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 3px 10px rgba(20, 16, 40, 0.25);
+  text-shadow: 0 1px 2px rgba(20, 16, 40, 0.4);
+}
+#status.idle    { background: rgba(35,32,25,0.62); color: #f3efe6; opacity: 0.9; }
+#status.working { background: var(--accent); color: #fff; opacity: 1; }
+#status.done    { background: rgba(40, 160, 90, 0.92); color: #fff; opacity: 1; }
+#status.error   { background: rgba(200, 60, 50, 0.94); color: #fff; opacity: 1; }
+#status.hidden  { opacity: 0; }
+
+/* ---- Resize handle ---- */
+#resize {
+  -webkit-app-region: no-drag;
+  position: absolute;
+  right: 2px; bottom: 2px;
+  width: 18px; height: 18px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: nwse-resize;
+  color: rgba(35, 32, 25, 0.45);
+}
+
+/* ---- Settings drawer ---- */
+#settings {
+  position: absolute; inset: 0;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  border-radius: 16px;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 18px; z-index: 20;
+  overflow: auto;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+#settings.hidden { display: none; }
+/* Readable inner card so the controls stay legible over the frosted glass. */
+.settings-inner {
+  width: 100%; max-width: 420px;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 14px; padding: 16px;
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 12px 30px rgba(20, 16, 40, 0.25);
+}
+.settings-title {
+  font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 14px;
+}
+.field {
+  display: flex; flex-direction: column; gap: 5px; margin-bottom: 16px;
+  font-size: 12px; font-weight: 600; color: var(--ink);
+}
+.field input[type="email"] {
+  font-size: 13px; padding: 7px 9px; border-radius: 8px;
+  border: 1px solid rgba(35,32,25,0.2); background: #fff; color: var(--ink);
+}
+.field input[type="range"] { width: 100%; }
+.field small { font-weight: 400; color: rgba(35,32,25,0.6); line-height: 1.5; }
+.checkbox-field span { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.checkbox-field input[type="checkbox"] { flex-shrink: 0; cursor: pointer; }
+.settings-actions { display: flex; justify-content: flex-end; }

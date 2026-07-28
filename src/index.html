@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self';
+             script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net blob:;
+             connect-src 'self' https: data: blob:;
+             img-src 'self' data: blob:;
+             style-src 'self' 'unsafe-inline';
+             font-src 'self' data:;
+             worker-src 'self' blob:;" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Tesseract.js (OCR). Loaded from the local install; worker/core/lang are
+       fetched from the CDN once and cached on first run. -->
+  <script src="../node_modules/tesseract.js/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <div id="lens">
+    <!-- Draggable header (frosted). -->
+    <div id="header">
+      <div class="grip" aria-hidden="true">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+      <div class="brand">TRANSLATOR</div>
+
+      <div class="lang-group no-drag">
+        <select id="srcLang" title="Bahasa/aksara teks di layar (untuk OCR). Bahasa sumber terjemahan terdeteksi otomatis."></select>
+        <span class="arrow">→</span>
+        <select id="tgtLang" title="Terjemahkan ke"></select>
+      </div>
+
+      <button id="translateBtn" class="btn primary no-drag" title="Terjemahkan area di bawah lensa (Ctrl+Enter)">Terjemahkan</button>
+
+      <label class="auto no-drag" title="Terjemahkan ulang otomatis setelah lensa digeser">
+        <input type="checkbox" id="autoToggle" /> Auto
+      </label>
+
+      <div class="spacer"></div>
+
+      <button id="settingsBtn" class="icon-btn no-drag" title="Pengaturan">
+        <svg viewBox="0 0 20 20" width="15" height="15"><path fill="currentColor" d="M10 6.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm0 2a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/><path fill="currentColor" d="M8.6 1.5l-.4 1.9c-.5.2-1 .4-1.4.7l-1.8-.7-1.4 2.4 1.5 1.2c0 .3-.1.5-.1.8s0 .5.1.8L3.6 12l1.4 2.4 1.8-.7c.4.3.9.5 1.4.7l.4 1.9h2.8l.4-1.9c.5-.2 1-.4 1.4-.7l1.8.7 1.4-2.4-1.5-1.2c0-.3.1-.5.1-.8s0-.5-.1-.8l1.5-1.2-1.4-2.4-1.8.7c-.4-.3-.9-.5-1.4-.7l-.4-1.9H8.6z" opacity=".28"/></svg>
+      </button>
+      <button id="minBtn" class="icon-btn no-drag" title="Sembunyikan (minimize)">
+        <svg viewBox="0 0 20 20" width="15" height="15"><rect x="4" y="9" width="12" height="1.6" rx=".8" fill="currentColor"/></svg>
+      </button>
+      <button id="closeBtn" class="icon-btn no-drag" title="Tutup">
+        <svg viewBox="0 0 20 20" width="15" height="15"><path stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M5 5l10 10M15 5L5 15"/></svg>
+      </button>
+    </div>
+
+    <!-- Transparent body: real content shows through; translation patches are drawn here. -->
+    <div id="body">
+      <div id="patches"></div>
+      <div id="hint">Arahkan lensa ke atas <b>satu balon/blok teks</b>,<br />lalu klik <b>Terjemahkan</b>. Makin pas, makin akurat.</div>
+    </div>
+
+    <!-- Status pill -->
+    <div id="status" class="idle">Siap</div>
+
+    <!-- Resize handle -->
+    <div id="resize" title="Ubah ukuran">
+      <svg viewBox="0 0 16 16" width="16" height="16"><path d="M13 3L3 13M13 8L8 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+    </div>
+  </div>
+
+  <!-- Settings drawer -->
+  <div id="settings" class="hidden">
+    <div class="settings-inner">
+      <div class="settings-title">Pengaturan</div>
+
+      <label class="field">
+        <span>Email MyMemory (opsional)</span>
+        <input type="email" id="emailInput" placeholder="untuk kuota lebih besar (50.000/hari)" />
+        <small>Dikirim ke MyMemory hanya untuk menaikkan batas kuota. Kosongkan bila tak mau.</small>
+      </label>
+
+      <label class="field">
+        <span>Transparansi jendela: <b id="opacityVal">100%</b></span>
+        <input type="range" id="opacityRange" min="35" max="100" value="100" />
+      </label>
+
+      <label class="field checkbox-field">
+        <span><input type="checkbox" id="streamToggle" /> Tampilkan lensa di screenshot &amp; streaming</span>
+        <small>Nyala (disarankan): lensa terlihat saat di-screenshot / share screen
+          Discord/OBS, dan tetap tampil (tak lenyap) saat menerjemahkan — ia hanya
+          dikecualikan dari frame OCR sesaat. Mati: lensa disembunyikan permanen
+          dari semua perekaman layar.</small>
+      </label>
+
+      <label class="field">
+        <span>Warna teks terjemahan mengikuti latar</span>
+        <small>Warna latar tiap baris di-sample dari layar agar terjemahan menyatu.</small>
+      </label>
+
+      <div class="settings-actions">
+        <button id="settingsClose" class="btn primary">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="sampler" width="1" height="1" style="display:none"></canvas>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
