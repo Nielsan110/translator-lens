@@ -26,9 +26,8 @@ const DEFAULT_TGT = 'id';
 // OCR is done on an upscaled copy of the capture — Tesseract is far more
 // accurate on larger, high-contrast glyphs (comic lettering especially).
 const PRE = 2;
-// Page-segmentation mode 11 = "sparse text": find as much text as possible in
-// no particular order. This is the right mode for comics / scattered UI text
-// (the default mode produced the garbage the user saw).
+// Page-segmentation mode 11 ("sparse text") works best for comics, game UIs,
+// and scattered on-screen labels where text is not arranged in columns.
 const PSM_SPARSE = '11';
 const MIN_CONF = 55;
 const MAX_GROUPS = 16;
@@ -175,7 +174,7 @@ async function getWorker(ocrLang) {
 }
 
 /* ================================================================== */
-/* Text validity (ported from the reference app)                       */
+/* Text validity filters                                               */
 /* ================================================================== */
 function cleanText(t) { return (t || '').split(/\s+/).join(' ').trim(); }
 
@@ -218,7 +217,7 @@ function stripJunk(t) {
 }
 
 /* ================================================================== */
-/* OCR text corrections (subset of the reference's fix_ocr_text)       */
+/* OCR text normalization                                              */
 /* ================================================================== */
 const OCR_WORD_FIXES = {
   RHIMES: 'RHYMES', HAVNT: "HAVEN'T", NOWAY: 'NO WAY', ITWAS: 'IT WAS',

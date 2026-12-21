@@ -22,13 +22,8 @@ function sleep(ms) {
 
 /* ------------------------------------------------------------------ */
 /* Python OCR sidecar (RapidOCR)                                       */
-/*   A long-lived process we talk to over newline-delimited JSON.      */
-/*   Reused from the reference app for Google-Lens-class OCR quality.  */
+/*   Long-lived worker communicating over newline-delimited JSON.      */
 /* ------------------------------------------------------------------ */
-// Where the reusable OCR code (hover-translator/app.py) lives. Default to the
-// sibling checkout next to this project; override with TL_REF_DIR if elsewhere.
-const REF_DIR =
-  process.env.TL_REF_DIR || path.resolve(__dirname, '..', '..', 'hover-translator');
 const PYTHON_CMD = process.env.TL_PYTHON || 'python';
 
 const py = {
@@ -43,7 +38,7 @@ const py = {
 function startPython() {
   const script = path.join(__dirname, '..', 'python', 'ocr_server.py');
   try {
-    py.proc = spawn(PYTHON_CMD, [script, REF_DIR], {
+    py.proc = spawn(PYTHON_CMD, [script], {
       cwd: path.join(__dirname, '..'),
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
@@ -340,8 +335,8 @@ ipcMain.handle('capture:signature', async (_evt, region) => {
 /* Translation (free, no API key)                                      */
 /*                                                                     */
 /* Primary: Google's free web endpoint (translate_a/single) with       */
-/* sl=auto — same source the reference app uses. It auto-detects the    */
-/* source language (so the user never has to pick it) and returns much  */
+/* sl=auto detects the source language automatically and returns       */
+/* cleaner translations for mixed-language or comic/game text.         */
 /* better results than MyMemory. Fallbacks: MyMemory, then LibreTranslate.*/
 /* ------------------------------------------------------------------ */
 

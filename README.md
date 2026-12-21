@@ -1,149 +1,161 @@
 # Translator Lens
 
-Sebuah **jendela kaca (frosted glass) yang mengambang di atas aplikasi apa pun** di Windows.
-Geser lensa ke atas teks — di aplikasi mana pun (browser, PDF, game, gambar) — klik
-**Terjemahkan**, dan teks di bawah lensa diganti dengan terjemahannya *di tempatnya*,
-dengan warna latar yang menyesuaikan agar menyatu dengan tampilan asli.
+A frosted-glass floating translator overlay for Windows — drag the lens over any app (browser, PDF, game, manga, image) and translate on-screen text **in place**.
 
-Dikembangkan dari konsep prototipe "Translator Lens" (Claude Design) menjadi aplikasi
-desktop nyata.
+![Translator Lens Concept](docs/concept.png)
 
-![Konsep](docs/concept.png)
+---
 
-## Cara kerja
+<details open>
+<summary><strong>🇬🇧 English</strong> (click to expand / collapse)</summary>
 
-1. **Kaca mengambang** — jendela Electron transparan, tanpa bingkai, selalu di atas.
-   Lensa **dikecualikan dari tangkapan layar** (`setContentProtection`, setara
-   `WDA_EXCLUDEFROMCAPTURE`), sehingga tak pernah menangkap & menerjemahkan
-   patch-nya sendiri.
-2. **Tangkap layar** — area di bawah lensa ditangkap (`desktopCapturer`, sadar-DPI).
-3. **OCR (hybrid)** — tangkapan dikirim ke **sidecar Python** yang menjalankan
-   **RapidOCR (PP-OCR)** — mesin deteksi teks scene sekelas Google Lens, akurat
-   pada lettering komik & aksara Jepang, gratis + offline. Bila sidecar tak
-   tersedia, otomatis jatuh ke **Tesseract.js** (preprocessing upscale + PSM 11).
-4. **Kelompokkan** — baris hasil OCR **dirakit menjadi blok/balon** dan digabung
-   jadi kalimat utuh (dedup + buang simbol nyasar).
-5. **SFX** — onomatope dipetakan ke SFX Indonesia (WHAM→BUK) atau dibiarkan
-   sebagai art asli (NYA!, GAAAH) tanpa menimpa.
-6. **Terjemahan** — tiap blok prosa diterjemahkan lewat endpoint gratis **Google
-   Translate** (`sl=auto`, sumber terdeteksi otomatis; batch satu permintaan),
-   fallback **MyMemory**.
-7. **Tempel di tempatnya** — terjemahan digambar ulang di posisi blok aslinya
-   (multi-baris, auto-fit, **anti-tumpang-tindih**), warna latar median di-sample
-   dari layar.
+<br>
 
-> Mesin OCR & logika di atas diadaptasi/dipakai-ulang dari aplikasi referensi
-> Python `hover-translator`.
+### How It Works
+1. **Floating glass overlay** — frameless, transparent, always-on-top Electron window. Excludes itself from screen capture during translation so it never reads its own translated patches.
+2. **DPI-aware screen capture** — grabs the exact region underneath the lens via `desktopCapturer`.
+3. **Hybrid OCR (RapidOCR + Tesseract.js fallback)** — runs **RapidOCR (PP-OCR)** offline in a lightweight Python sidecar for accurate scene-text, comic lettering, and CJK recognition. If Python/RapidOCR is not installed, automatically falls back to **Tesseract.js** (2× upscale + sparse-text PSM 11).
+4. **Bubble & block grouping** — merges detected OCR lines into complete speech bubbles/paragraphs, deduplicating and filtering stray symbols.
+5. **SFX handling** — maps common comic onomatopoeia (e.g. `WHAM → BUK`) or preserves original stylized art text.
+6. **Batch translation** — translates all blocks in one request via **Google Translate** (`sl=auto` auto-detect), with **MyMemory** fallback.
+7. **In-place rendering** — paints auto-fitted, anti-overlap translated text directly over the original regions using median background color sampling.
 
-## Prasyarat
-
-- **Node.js 18+** (teruji di Node 22).
-- **Python 3.10+** dengan paket OCR (untuk kualitas RapidOCR):
-
-  ```bash
-  pip install rapidocr onnxruntime opencv-python pillow pytesseract numpy
+### Requirements
+- **Node.js 18+** (tested on Node 22)
+- *(Optional, recommended)* **Python 3.10+** for offline RapidOCR:
+  ```powershell
+  pip install -r python/requirements.txt
   ```
+  > Works without Python too — automatically falls back to built-in **Tesseract.js**. RapidOCR ONNX models download once and cache locally. Set `TL_PYTHON` if you use a custom Python path.
 
-  Sidecar memakai-ulang kode OCR dari aplikasi referensi `hover-translator`.
-  Secara default dicari di `C:\dev\hover-translator`; ubah dengan env var
-  **`TL_REF_DIR`** bila lokasinya berbeda, atau **`TL_PYTHON`** untuk memilih
-  interpreter Python tertentu.
-
-> Tanpa Python/RapidOCR aplikasi tetap jalan — otomatis memakai **Tesseract.js**
-> (kualitas lebih rendah pada manga). Model RapidOCR (ONNX) diunduh sekali lalu
-> di-cache. Terjemahan butuh internet.
-
-## Menjalankan
-
-```bash
+### Quick Start
+```powershell
+git clone https://github.com/Nielsan110/translator-lens.git
 cd translator-lens
 npm install
 npm start
 ```
-
-Status di bilah bawah lensa menampilkan mesin yang dipakai tiap terjemahan
-(`… · RapidOCR` atau `… · Tesseract`).
-
-Mode pengembangan (dengan DevTools):
-
-```bash
+Development mode (with DevTools):
+```powershell
 npm run dev
 ```
+The bottom status bar shows the active OCR engine (`RapidOCR` or `Tesseract`).
 
-## Pemakaian
+### Usage
+- **Drag** the top bar to position the lens over a text block or speech bubble.
+- **Left dropdown**: OCR language hint (used for Tesseract fallback; RapidOCR auto-reads multiple scripts). **Right dropdown**: target translation language.
+- Click **Translate** (or press `Ctrl+Enter`).
+- Enable **Auto** to automatically re-translate whenever you move/resize the lens or when on-screen text changes.
+- **Resize** using the bottom-right handle.
+- **Settings (⚙)**:
+  - **Show lens in screenshots & streams** — toggle between visible in Discord/OBS/screenshots vs hidden via `WDA_EXCLUDEFROMCAPTURE` (zero flicker).
+  - Window opacity & optional email (for higher MyMemory fallback quota).
 
-- **Seret** kaca lewat bilah atas dan pas-kan ke **satu balon/blok teks**. Makin
-  pas lensa dengan satu balon, makin akurat hasilnya (hindari menutupi banyak
-  gambar sekaligus).
-- Dropdown **kiri = bahasa/aksara untuk OCR** (cocokkan dengan teks di layar, mis.
-  English untuk scanlation Inggris, 日本語 untuk manga mentah). Dropdown **kanan =
-  bahasa hasil**. Bahasa sumber terjemahan terdeteksi otomatis.
-- Klik **Terjemahkan** (atau `Ctrl+Enter`).
-- Centang **Auto** agar menerjemahkan ulang tiap kali lensa digeser/diubah ukuran.
-- **Ubah ukuran** lewat pegangan pojok kanan-bawah.
-- **⚙ Pengaturan**:
-  - **Tampilkan lensa di screenshot & streaming** (default nyala) — atur apakah
-    lensa terlihat saat di-screenshot / share screen Discord/OBS. Nyala =
-    terlihat (ada kedip singkat tiap menerjemahkan). Mati = disembunyikan dari
-    semua perekaman layar (tanpa kedip). Lihat catatan di bawah.
-  - Transparansi jendela; email opsional (hanya untuk fallback MyMemory).
+### Supported Languages
+English, Indonesian, Japanese (日本語), Spanish, French, German, Chinese (中文), Korean (한국어), Russian, Arabic, Portuguese, Italian.
 
-## Bahasa yang didukung
-
-English, Indonesia, 日本語, Español, Français, Deutsch, 中文, 한국어, Русский,
-العربية, Português, Italiano.
-(RapidOCR membaca banyak aksara sekaligus; bahasa sumber terjemahan terdeteksi
-otomatis. Dropdown OCR kiri hanya relevan untuk fallback Tesseract.)
-
-## Batasan & catatan
-
-- **Mesin OCR**: dengan RapidOCR aktif, kualitasnya mendekati Google Lens
-  (teks cetak, scanlation, hingga aksara Jepang). Tanpa Python, fallback
-  Tesseract.js lebih lemah pada manga.
-- **Kualitas** tetap bergantung pada ketajaman teks — pas-kan lensa ke satu balon.
-- Warna latar di-sample sebagai median per blok; pada latar bergradien/gambar
-  hasilnya berupa perkiraan.
-- Google Lens "asli" (via Google Cloud Vision) butuh API key berbayar; RapidOCR
-  adalah jalur gratis + offline terbaik.
-- **Screenshot / streaming**: agar lensa tak menangkap terjemahannya sendiri,
-  ia harus dikecualikan dari perekaman layar. Karena itu ada trade-off — lihat
-  toggle "Tampilkan lensa di screenshot & streaming". Nyala: terlihat di
-  Discord/OBS/screenshot, dengan kedip singkat saat menerjemahkan. Mati: bebas
-  kedip tapi tak muncul di rekaman layar.
-
-## Struktur proyek
-
-```
+### Project Structure
+```text
 translator-lens/
 ├── electron/
-│   ├── main.js      # proses utama: jendela, tangkap layar, sidecar OCR, API terjemahan
-│   └── preload.js   # jembatan contextBridge yang aman
+│   ├── main.js          # Electron main process, capture, OCR sidecar & translate IPC
+│   └── preload.js       # Context-isolated preload bridge
 ├── python/
-│   └── ocr_server.py # sidecar RapidOCR (stdin/stdout JSON), pakai-ulang hover-translator
+│   ├── ocr_server.py    # Standalone RapidOCR JSON stdin/stdout sidecar
+│   └── requirements.txt # Python dependencies for RapidOCR
 ├── src/
-│   ├── index.html   # struktur lensa
-│   ├── styles.css   # estetika frosted glass
-│   └── renderer.js  # pipeline capture → OCR (RapidOCR/Tesseract) → group → translate → render
+│   ├── index.html       # Lens UI layout
+│   ├── styles.css       # Frosted-glass styling
+│   └── renderer.js      # Capture → OCR → grouping → translate → overlay render
 ├── docs/
-│   └── concept.png  # diagram konsep
-├── .gitignore
-├── LICENSE
+│   └── concept.png      # Concept overview
 ├── package.json
 └── README.md
 ```
 
-## Roadmap ide
+### Roadmap
+- [x] Offline **RapidOCR (PP-OCR)** Python sidecar + **Tesseract.js** fallback
+- [x] Speech-bubble line grouping, deduplication & batch translation
+- [x] Auto source-language detection + MyMemory fallback
+- [x] Self-capture exclusion & anti-overlap patch rendering
+- [x] Comic SFX mapping
+- [ ] Bundled Python sidecar (`PyInstaller`) for zero-Python installs
+- [ ] Global show/hide hotkey
+- [ ] Windows installer package (`electron-builder`)
 
-- [x] **Backend OCR RapidOCR (Python)** — sekelas Google Lens, gratis/offline.
-- [x] Preprocessing gambar + PSM 11 (fallback Tesseract) untuk teks komik.
-- [x] Pengelompokan baris menjadi blok/balon + terjemahan batch.
-- [x] Terjemahan Google dengan deteksi sumber otomatis.
-- [x] Lensa dikecualikan dari tangkapan (anti feedback-loop).
-- [x] SFX/onomatope + anti-tumpang-tindih patch.
-- [ ] Bundel sidecar Python (PyInstaller) agar tak perlu install Python manual.
-- [ ] Hotkey global untuk memunculkan/menyembunyikan lensa.
-- [ ] Paket installer (`electron-builder`).
-
-## Lisensi
-
+### License
 MIT
+
+</details>
+
+<details>
+<summary><strong>🇮🇩 Bahasa Indonesia</strong> (klik untuk buka / tutup)</summary>
+
+<br>
+
+### Cara Kerja
+1. **Kaca mengambang** — jendela Electron transparan, tanpa bingkai, selalu di atas. Lensa mengecualikan dirinya dari tangkapan layar saat menerjemahkan supaya tidak pernah membaca ulang hasil terjemahannya sendiri.
+2. **Tangkap layar sadar-DPI** — menangkap area tepat di bawah lensa lewat `desktopCapturer`.
+3. **OCR Hybrid (RapidOCR + fallback Tesseract.js)** — menjalankan **RapidOCR (PP-OCR)** secara offline lewat sidecar Python untuk deteksi teks komik, UI game, dan aksara Jepang/CJK yang tajam. Jika Python/RapidOCR belum terpasang, otomatis memakai **Tesseract.js** (upscale 2× + PSM 11).
+4. **Pengelompokan blok/balon** — menggabungkan baris OCR menjadi kalimat utuh per balon dialog (deduplikasi + buang simbol acak).
+5. **Penanganan SFX** — memetakan onomatope komik (`WHAM → BUK`) atau membiarkan teks efek aslinya tetap utuh.
+6. **Terjemahan batch** — menerjemahkan semua blok sekaligus lewat **Google Translate** (`sl=auto`, deteksi bahasa otomatis), dengan cadangan **MyMemory**.
+7. **Tempel di tempatnya** — menggambar ulang terjemahan pas di posisi teks asli (multi-baris, auto-fit, anti-tumpang-tindih) dengan warna latar median dari layar.
+
+### Prasyarat
+- **Node.js 18+** (teruji di Node 22)
+- *(Opsional, disarankan)* **Python 3.10+** untuk RapidOCR offline:
+  ```powershell
+  pip install -r python/requirements.txt
+  ```
+  > Tanpa Python aplikasi tetap jalan otomatis memakai **Tesseract.js**. Model ONNX RapidOCR diunduh sekali lalu di-cache lokal. Gunakan env var `TL_PYTHON` jika memakai path Python khusus.
+
+### Cara Menjalankan
+```powershell
+git clone https://github.com/Nielsan110/translator-lens.git
+cd translator-lens
+npm install
+npm start
+```
+Mode pengembangan (dengan DevTools):
+```powershell
+npm run dev
+```
+Bilah status bawah menampilkan mesin OCR yang aktif (`RapidOCR` atau `Tesseract`).
+
+### Cara Pakai
+- **Seret** bilah atas dan posisikan lensa di atas blok teks atau balon dialog.
+- **Dropdown kiri**: pilihan bahasa OCR (untuk fallback Tesseract; RapidOCR otomatis membaca banyak aksara). **Dropdown kanan**: bahasa hasil terjemahan.
+- Klik **Terjemahkan** (atau tekan `Ctrl+Enter`).
+- Aktifkan **Auto** agar otomatis menerjemahkan ulang saat lensa digeser/diubah ukuran atau teks di layar berubah.
+- **Ubah ukuran** lewat pojok kanan-bawah.
+- **Pengaturan (⚙)**:
+  - **Tampilkan lensa di screenshot & streaming** — pilih apakah lensa terlihat di Discord/OBS/screenshot atau disembunyikan lewat `WDA_EXCLUDEFROMCAPTURE` (tanpa kedip).
+  - Transparansi jendela & email opsional (untuk kuota fallback MyMemory).
+
+### Bahasa yang Didukung
+English, Indonesia, 日本語, Español, Français, Deutsch, 中文, 한국어, Русский, العربية, Português, Italiano.
+
+### Struktur Proyek
+```text
+translator-lens/
+├── electron/
+│   ├── main.js          # Proses utama Electron, capture, sidecar OCR & IPC terjemahan
+│   └── preload.js       # Jembatan contextBridge
+├── python/
+│   ├── ocr_server.py    # Sidecar RapidOCR mandiri (JSON stdin/stdout)
+│   └── requirements.txt # Dependensi Python untuk RapidOCR
+├── src/
+│   ├── index.html       # Struktur tampilan lensa
+│   ├── styles.css       # Gaya frosted glass
+│   └── renderer.js      # Pipeline capture → OCR → kelompokkan → terjemah → render
+├── docs/
+│   └── concept.png      # Diagram konsep
+├── package.json
+└── README.md
+```
+
+### Lisensi
+MIT
+
+</details>

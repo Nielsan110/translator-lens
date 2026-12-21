@@ -1,24 +1,20 @@
 """
-Translator Lens — OCR sidecar.
+Translator Lens — standalone RapidOCR sidecar.
 
-A long-lived process that the Electron app talks to over stdin/stdout using
-newline-delimited JSON. Each request is {"id": N, "img": "<base64 png>"};
-each reply is {"id": N, "blocks": [{x,y,w,h,text,r,g,b}, ...]} in the pixel
-coordinates of the supplied image, or {"id": N, "error": "..."}.
-
-The heavy lifting (RapidOCR + speech-bubble grouping) is reused verbatim from
-the reference app `hover-translator/app.py`, so quality matches that app.
-
-Usage:  python ocr_server.py <path-to-hover-translator-dir>
+Long-lived Python worker communicating with Electron over stdin/stdout using
+newline-delimited JSON:
+  Request : {"id": N, "img": "<base64 png>"}
+  Response: {"id": N, "lines": [{x, y, w, h, text, score}, ...]}
+            or {"id": N, "error": "..."}
 """
 
-import sys
-import io
-import os
-import json
 import base64
+import io
+import json
+import re
+import sys
 
-# Make stdout/stderr UTF-8 so Japanese/CJK text never crashes the pipe.
+# Ensure UTF-8 pipes so CJK / accented text never fails on Windows.
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", newline="\n")
 sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", newline="\n")
 
@@ -32,27 +28,26 @@ def log(*args):
     print(*args, file=sys.stderr, flush=True)
 
 
+def clean_text(text: str) -> str:
+    return " ".join(str(text).split())
+
+
+def fix_ocr_text(text: str) -> str:
+    # Common comic/UI lettering OCR confusions (italic I read as / or |, etc.)
+    text = re.sub(r"(?<![A-Za-z0-9])[/|](?=['’][A-Za-z])", "I", text)
+    text = re.sub(r"(?<=^)[/|](?=\s)", "I", text)
+    text = re.sub(r"(?<=\s)[/|](?=\s)", "I", text)
+    text = re.sub(r"\s+([,.;:!?])", r"\1", text)
+    return text.strip()
+
+
 def main():
-    ref_dir = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("TL_REF_DIR", "")
-    if ref_dir and ref_dir not in sys.path:
-        sys.path.insert(0, ref_dir)
-
     try:
-        import app as ref  # hover-translator/app.py
         from PIL import Image
+        from rapidocr import RapidOCR
 
-        # Tesseract is optional here (RapidOCR does the real work) — never let a
-        # missing Tesseract binary stop the sidecar from starting.
-        try:
-            import pytesseract
-            tess = ref.find_tesseract()
-            if tess:
-                pytesseract.pytesseract.tesseract_cmd = tess
-        except Exception:  # noqa: BLE001
-            pass
-
-        # Warm up RapidOCR so the first real request is fast.
-        ref.scene_ocr()
+        # Warm up RapidOCR once so the first user capture is fast.
+        engine = RapidOCR()
     except Exception as exc:  # noqa: BLE001
         emit({"ready": False, "error": f"{type(exc).__name__}: {exc}"})
         return
@@ -69,19 +64,14 @@ def main():
             req_id = req.get("id")
             raw = base64.b64decode(req["img"])
             image = Image.open(io.BytesIO(raw)).convert("RGB")
-            # Use RapidOCR (scene-text) directly for accurate per-line reads —
-            # grouping into speech bubbles is done on the Electron side. The
-            # reference's own grouping/filters are tuned for its exact capture
-            # sizes and drop valid short words, so we keep only the engine here.
-            result = ref.scene_ocr()(image)
+            result = engine(image)
             blocks = []
             if result is not None and result.boxes is not None and result.txts is not None:
                 for box, text, score in zip(result.boxes, result.txts, result.scores):
-                    text = ref.clean_text(text)
+                    text = clean_text(text)
                     if float(score) < 0.5 or not any(c.isalpha() for c in text):
                         continue
-                    # italic-I read as slash, common word fixes, honorifics.
-                    text = ref.fix_ocr_text(text)
+                    text = fix_ocr_text(text)
                     xs = [p[0] for p in box]
                     ys = [p[1] for p in box]
                     x, y = int(min(xs)), int(min(ys))
