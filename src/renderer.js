@@ -23,7 +23,7 @@ const LANGS = [
 const DEFAULT_SRC = 'eng';
 const DEFAULT_TGT = 'id';
 
-// OCR is done on an upscaled copy of the capture — Tesseract is far more
+// OCR is done on an upscaled copy of the capture. Tesseract is far more
 // accurate on larger, high-contrast glyphs (comic lettering especially).
 const PRE = 2;
 // Page-segmentation mode 11 ("sparse text") works best for comics, game UIs,
@@ -185,7 +185,7 @@ function validOcrText(t) {
   return countAlpha(t) >= 2 && countAlnum(t) >= 3;
 }
 
-// A group is worth drawing a translation patch over only if letters dominate —
+// A group is worth drawing a translation patch over only if letters dominate:
 // this drops logo/number blobs like "228mg" (ratio 0.4) while keeping short
 // real words like "UH" (ratio 1.0).
 function worthTranslating(t) {
@@ -195,7 +195,7 @@ function worthTranslating(t) {
 }
 
 // A block that is really a file path, URL, hex dump, address, byte count or code
-// token — not natural language. These are left untouched (no patch, no merge
+// token, not natural language. These are left untouched (no patch, no merge
 // into prose) instead of being mangled by the translator.
 function looksUntranslatable(t) {
   const s = (t || '').trim();
@@ -211,7 +211,7 @@ function looksUntranslatable(t) {
   return false;
 }
 
-const JUNK_EDGE = /^[\s`~_|—–\-<>\[\]{}()"'.,:;!?♪♫○●•*=+/\\]+|[\s`~_|—–\-<>\[\]{}♪♫○●•*=+/\\]+$/g;
+const JUNK_EDGE = /^[\s`~_|\u2014\u2013\-<>\[\]{}()"'.,:;!?♪♫○●•*=+/\\]+|[\s`~_|\u2014\u2013\-<>\[\]{}♪♫○●•*=+/\\]+$/g;
 function stripJunk(t) {
   return (t || '').replace(JUNK_EDGE, '').replace(/\s{2,}/g, ' ').trim();
 }
@@ -262,7 +262,7 @@ const SFX_KEEP = new Set([
 ]);
 
 // A "word" is onomatopoeia if it is a known SFX or has 3+ identical letters in
-// a row (GAAAAAH, WHOOOSH) — a pattern real words practically never have, so
+// a row (GAAAAAH, WHOOOSH), a pattern real words practically never have, so
 // ordinary words like COOL/GOOD/LOOK are not misclassified.
 function wordIsSfx(w) {
   return !!SFX_MAP[w] || SFX_KEEP.has(w) || /(.)\1\1/i.test(w);
@@ -356,7 +356,7 @@ function groupLines(lines) {
   for (const ln of sorted) {
     let best = null, bestScore = Infinity;
     for (const g of groups) {
-      // Never fuse a code/path/number line with a prose line — keep them apart
+      // Never fuse a code/path/number line with a prose line; keep them apart
       // so each is handled (translated or left alone) correctly.
       if (!!ln.nt !== !!g[0].nt) continue;
       const p = g[g.length - 1];
@@ -364,11 +364,11 @@ function groupLines(lines) {
       const maxh = Math.max(ln.h, p.h);
       const minh = Math.min(ln.h, p.h);
       const centerDist = Math.abs(ln.x + ln.w / 2 - (p.x + p.w / 2));
-      // Horizontal overlap ratio — lines in one bubble/column overlap in x.
+      // Horizontal overlap ratio: lines in one bubble/column overlap in x.
       const xOverlap = Math.min(ln.x + ln.w, p.x + p.w) - Math.max(ln.x, p.x);
       const xOverlapRatio = xOverlap / Math.max(1, Math.min(ln.w, p.w));
       const aligned = xOverlapRatio >= 0.4 || centerDist <= Math.max(ln.w, p.w) * 0.9;
-      // Only merge lines of SIMILAR size — a big logo/heading must not absorb a
+      // Only merge lines of SIMILAR size; a big logo/heading must not absorb a
       // small caption below it (that was pushing the patch up and off-position).
       const similarSize = maxh <= minh * 1.8;
       // Gap tolerance scales with the SMALLER line so a tall logo can't widen it.
@@ -465,7 +465,7 @@ function textColorFor(bg) {
 }
 
 /* ================================================================== */
-/* needs_overlay — skip patches whose translation equals the source    */
+/* needs_overlay: skip patches whose translation equals the source    */
 /* ================================================================== */
 function normAlnum(t) {
   return (t || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -625,7 +625,7 @@ async function runTranslate() {
     const candidates = [];
     for (let i = 0; i < groups.length; i++) {
       const g = groups[i];
-      if (g.nt) continue; // code / path / number — leave the original as-is
+      if (g.nt) continue; // code / path / number: leave the original as-is
       let finalText = translations[i];
       if (g.sfx.isSfx) {
         if (finalText == null) continue;          // leave original SFX art

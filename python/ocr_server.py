@@ -1,5 +1,5 @@
 """
-Translator Lens — standalone RapidOCR sidecar.
+Translator Lens: standalone RapidOCR sidecar.
 
 Long-lived Python worker communicating with Electron over stdin/stdout using
 newline-delimited JSON:

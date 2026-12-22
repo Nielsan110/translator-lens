@@ -4,7 +4,7 @@
 # Keep shell scripts LF even on Windows checkouts.
 *.sh text eol=lf
 
-# Binary assets — never touch line endings or try to diff.
+# Binary assets: never touch line endings or try to diff.
 *.png binary
 *.jpg binary
 *.jpeg binary

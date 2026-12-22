@@ -8,8 +8,8 @@ const { spawn } = require('child_process');
 let win = null;
 
 /**
- * When true the window is hidden from ALL screen capture (WDA_EXCLUDEFROMCAPTURE)
- * — no feedback loop and no flicker, but the lens is invisible in the user's own
+ * When true the window is hidden from ALL screen capture (WDA_EXCLUDEFROMCAPTURE):
+ * no feedback loop and no flicker, but the lens is invisible in the user's own
  * screenshots and Discord/OBS streams. When false the lens is visible in
  * captures, and we briefly hide it during our own capture instead. Toggled from
  * the settings drawer; default false (visible in streams).
@@ -70,7 +70,7 @@ function startPython() {
       }
     }
   });
-  py.proc.stderr.on('data', () => { /* RapidOCR logs — ignore */ });
+  py.proc.stderr.on('data', () => { /* RapidOCR logs: ignore */ });
   py.proc.on('exit', (code) => {
     py.ready = false;
     py.proc = null;
@@ -246,7 +246,7 @@ ipcMain.handle('capture:region', async (_evt, region) => {
     if (src && src.thumbnail && !src.thumbnail.isEmpty()) {
       const full = src.thumbnail;
       const fs = full.getSize();
-      // Derive the real scale factor from the actual thumbnail dimensions —
+      // Derive the real scale factor from the actual thumbnail dimensions;
       // more reliable than trusting disp.scaleFactor across mixed-DPI setups.
       const sfx = fs.width / disp.size.width;
       const sfy = fs.height / disp.size.height;
@@ -321,7 +321,7 @@ ipcMain.handle('capture:signature', async (_evt, region) => {
     ch = Math.max(1, Math.min(ch, fs.height - cy));
     const cropped = full.crop({ x: cx, y: cy, width: cw, height: ch });
     const buf = cropped.toBitmap();
-    // FNV-1a over a sparse sample of the pixels — fast and change-sensitive.
+    // FNV-1a over a sparse sample of the pixels (fast and change-sensitive).
     let h = 2166136261;
     for (let i = 0; i < buf.length; i += 199) { h = ((h ^ buf[i]) * 16777619) >>> 0; }
     const size = cropped.getSize();
@@ -380,7 +380,7 @@ async function googleTranslate(text, to) {
 }
 
 async function myMemoryTranslate(text, to, from, email) {
-  // MyMemory rejects "auto" as a source — it needs a real language code. Use the
+  // MyMemory rejects "auto" as a source; it needs a real language code. Use the
   // OCR language the user picked as the hint, falling back to English.
   const src = (from && from !== 'auto') ? from : 'en';
   const params = new URLSearchParams({ q: text, langpair: `${src}|${to}` });
@@ -444,7 +444,7 @@ async function translateBatch(texts, to, from, email) {
       const whole = await engine(needTexts.join('\n'));
       let parts = whole.split('\n').map((p) => p.trim());
       if (parts.length !== needTexts.length) {
-        // Line count mismatch — translate each missing entry individually.
+        // Line count mismatch: translate each missing entry individually.
         parts = await Promise.all(
           needTexts.map((s) => engine(s).then((r) => r.trim()).catch(() => s))
         );
@@ -455,7 +455,7 @@ async function translateBatch(texts, to, from, email) {
       // try next engine
     }
   }
-  if (!out) out = needTexts.slice(); // everything failed — sources unchanged
+  if (!out) out = needTexts.slice(); // everything failed: sources unchanged
 
   need.forEach((gi, k) => {
     const v = out[k];
